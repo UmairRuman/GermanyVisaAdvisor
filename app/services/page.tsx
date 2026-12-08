@@ -6,7 +6,9 @@ import { Card } from "@/components/ui/card";
 import { Reveal } from "@/components/reveal";
 import { LinkButton } from "@/components/ui/button";
 import { Grain } from "@/components/ui/grain";
-import { SERVICES } from "@/lib/data/services";
+import { iconFor } from "@/lib/content/icons";
+import { getContent } from "@/lib/server/content-store";
+import type { Service } from "@/lib/content/schema";
 
 export const metadata: Metadata = {
   title: "Our Services | GermanyChalo",
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 
 // Placeholder photos (Unsplash) for each phase's featured tile — swap for real photography
 // once the client supplies it.
-const PHASES = [
+const PHASES: { label: string; title: string; description: string; image: { src: string; alt: string } }[] = [
   {
     label: "Phase 01",
     title: "Before You Apply",
@@ -25,7 +27,6 @@ const PHASES = [
       src: "https://images.unsplash.com/photo-1747502064507-ed08d79802db?q=80&w=1200&auto=format&fit=crop",
       alt: "A sunny university campus with pathways and buildings",
     },
-    services: SERVICES.slice(0, 3),
   },
   {
     label: "Phase 02",
@@ -35,7 +36,6 @@ const PHASES = [
       src: "https://images.unsplash.com/photo-1473213183008-891c09fe6404?q=80&w=1200&auto=format&fit=crop",
       alt: "A passport resting on a desk",
     },
-    services: SERVICES.slice(3, 6),
   },
   {
     label: "Phase 03",
@@ -45,11 +45,18 @@ const PHASES = [
       src: "https://images.unsplash.com/photo-1641232458416-feace752b346?q=80&w=1200&auto=format&fit=crop",
       alt: "A cozy furnished living room",
     },
-    services: SERVICES.slice(6, 9),
   },
 ];
 
-export default function ServicesPage() {
+/** Splits the services into the three phases, as evenly as the list allows. */
+function splitIntoPhases(list: Service[]): Service[][] {
+  const size = Math.ceil(list.length / PHASES.length) || 1;
+  return PHASES.map((_, i) => list.slice(i * size, (i + 1) * size));
+}
+
+export default async function ServicesPage() {
+  const { services } = await getContent();
+  const groups = splitIntoPhases(services);
   return (
     <>
       <PageHero
@@ -68,8 +75,9 @@ export default function ServicesPage() {
         <div className="mx-auto max-w-6xl px-6">
           <div className="space-y-8">
             {PHASES.map((phase, phaseIndex) => {
-              const [featured, ...rest] = phase.services;
-              const FeaturedIcon = featured.icon;
+              const [featured, ...rest] = groups[phaseIndex];
+              if (!featured) return null;
+              const FeaturedIcon = iconFor(featured.icon);
               return (
                 <Reveal key={phase.title} delay={phaseIndex * 0.06}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -103,7 +111,7 @@ export default function ServicesPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
                       {rest.map((service) => {
-                        const Icon = service.icon;
+                        const Icon = iconFor(service.icon);
                         return (
                           <Card key={service.title} hover className="h-full">
                             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brick/15 to-gold/10 text-brick ring-1 ring-inset ring-brick/10">

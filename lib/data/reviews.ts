@@ -1,14 +1,4 @@
-export type Review = {
-  name: string;
-  quote: string;
-  /** Optional extra details — shown on the card only when filled in. */
-  city?: string;
-  program?: string;
-  university?: string;
-  intake?: string;
-  /** Filter tags: "Bachelor", "Master", "Admission Letter". */
-  tags?: string[];
-};
+import type { Review } from "@/lib/content/schema";
 
 export const reviewInitials = (name: string) =>
   name
@@ -21,7 +11,7 @@ export const reviewInitials = (name: string) =>
 // Client-supplied reviews (Nov 2026). The two originally written in Urdu script (Asad Hafeez,
 // Haseeb Akhtir) were converted to Roman Urdu to match the rest of the site.
 // TODO: confirm each student consented to being quoted by name.
-export const REVIEWS: Review[] = [
+export const REVIEWS: Pick<Review, "name" | "quote">[] = [
   { name: "Ali Shan Shah", quote: "My experience with Germanychlo was excellent. Muhammad Shahid guided me throughout the entire visa process, from selecting the right university to preparing my documents and completing the visa application. He explained every step clearly and always kept me informed. I never felt confused or left alone during the process. Highly recommended!" },
   { name: "Abdul Hafeez", quote: "I really appreciate the support I received from Muhammad Aqib. He helped me explore multiple universities, compare their courses and understand the admission requirements. What I liked most was the transparency. Everything was explained before proceeding, and I was able to make my own decision. Thank you, Germanychlo!" },
   { name: "Mohsin Iqbal", quote: "A big thanks to Ameer Hamza for helping me prepare for my embassy interview. He provided useful guidance, explained possible interview questions and helped me understand how to present my study plans confidently. The preparation made a big difference to my confidence. I am grateful to the entire Germanychlo team." },

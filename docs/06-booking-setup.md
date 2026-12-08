@@ -46,3 +46,17 @@ details are not configured. Redeploy after changing variables.
 
 `npm run dev` works without the above: emails are printed to the terminal and data lives in
 memory. For the admin page set `BOOKING_SECRET` and `ADMIN_PASSWORD` to anything.
+
+## Editing the website from /admin
+
+After signing in at `/admin` there are two extra tabs (they need Redis, same as bookings):
+
+- **Website content** — Reviews, Visa photos (upload from phone or computer, resized
+  automatically), Statistics, Advisor (name, photo, bio), Universities, Services, FAQs. Add,
+  edit, reorder and delete; press **Save changes** and the site updates within seconds.
+  **Restore original** puts a section back to the content shipped in the code.
+- **Settings** — session fee, PKR rate, public contact email, which hourly times are offered,
+  and the private bank details / advisor notification email used in booking emails.
+
+Content and settings saved here override the code and the `BANK_*` / `ADVISOR_EMAIL`
+variables, so they no longer need a redeploy. Uploaded images are stored in Redis (max ~700 KB each).

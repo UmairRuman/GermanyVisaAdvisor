@@ -7,17 +7,19 @@ import { SuccessTeaser } from "@/components/sections/success-teaser";
 import { StatsBand } from "@/components/sections/stats-band";
 import { AssessmentForm } from "@/components/sections/assessment-form";
 import { FinalCta } from "@/components/sections/final-cta";
+import { getContent } from "@/lib/server/content-store";
 
-export default function Home() {
+export default async function Home() {
+  const { stats, services, universities, reviews } = await getContent();
   return (
     <>
-      <Hero />
+      <Hero studentsGuided={stats.studentsGuided} services={services.map((s) => s.title)} />
       <Journey />
       <ConvictionBand />
-      <ServicesTeaser />
+      <ServicesTeaser universities={universities} />
       <ToolsTeaser />
-      <StatsBand />
-      <SuccessTeaser />
+      <StatsBand stats={stats} universities={universities.length} reviews={reviews.length} />
+      <SuccessTeaser reviews={reviews} />
       <AssessmentForm />
       <FinalCta />
     </>

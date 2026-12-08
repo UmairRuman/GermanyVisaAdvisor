@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { BOOKING_TIMES, isBookableDate } from "@/lib/booking";
+import { isBookableDate } from "@/lib/booking";
+import { getFreshContent } from "@/lib/server/content-store";
 import { cancelBooking, holdSlot, storeIsPersistent, underRateLimit, type Booking } from "@/lib/server/booking-store";
 import { mailIsConfigured, paymentDetailsConfigured, sendAdvisorRequest, sendStudentPaymentInstructions } from "@/lib/server/booking-mail";
 
@@ -30,7 +31,7 @@ const schema = z.object({
   consent: z.literal(true),
   topic: z.string().trim().max(500).optional().default(""),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.enum(BOOKING_TIMES),
+  time: z.string().regex(/^\d{2}:00$/),
   // Honeypot: real visitors never see or fill this field; bots usually do.
   company: z.string().optional(),
 });
@@ -38,15 +39,18 @@ const schema = z.object({
 const fail = (message: string, status: number) => Response.json({ error: message }, { status });
 
 export async function POST(request: Request) {
-  // Without email there is no way to reach the advisor — never take a booking we can't deliver.
-  if (!mailIsConfigured && process.env.NODE_ENV === "production") {
-    return fail("Booking is temporarily unavailable. Please email us at info@germanychlo.com.", 503);
-  }
-  if (!paymentDetailsConfigured && process.env.NODE_ENV === "production") {
-    return fail("Booking is temporarily unavailable. Please email us at info@germanychlo.com.", 503);
-  }
-  if (!storeIsPersistent && process.env.NODE_ENV === "production") {
-    return fail("Booking is temporarily unavailable. Please email us at info@germanychlo.com.", 503);
+  // Never take a booking we can't deliver, hold or get paid. The log line says which piece is
+  // missing (Vercel -> Logs); the admin page also shows a setup checklist.
+  if (process.env.NODE_ENV === "production") {
+    const missing = [
+      !mailIsConfigured && "email (SMTP_HOST / SMTP_USER / SMTP_PASS)",
+      !(await paymentDetailsConfigured()) && "bank details (BANK_*)",
+      !storeIsPersistent && "Redis (Upstash)",
+    ].filter(Boolean);
+    if (missing.length) {
+      console.error("[booking] unavailable, missing:", missing.join(", "));
+      return fail("Booking is temporarily unavailable. Please email us at info@germanychlo.com.", 503);
+    }
   }
 
   let input: z.infer<typeof schema>;
@@ -65,6 +69,8 @@ export async function POST(request: Request) {
   }
 
   if (!isBookableDate(input.date)) return fail("That day is not available. Please pick another.", 400);
+  const { settings } = await getFreshContent();
+  if (!settings.times.includes(input.time)) return fail("That time is not available. Please pick another.", 400);
 
   const booking: Booking = {
     id: randomUUID(),

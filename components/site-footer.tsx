@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, CalendarCheck, Play } from "lucide-react";
 import { YOUTUBE_URL } from "@/lib/site";
 import { NAV_LINKS } from "@/lib/nav";
-import { CONTACT_EMAIL, BOOKING_PATH } from "@/lib/contact";
+import { BOOKING_PATH } from "@/lib/contact";
 import { Grain } from "@/components/ui/grain";
 import { SocialIconRow } from "@/components/social-links";
 
-export function SiteFooter() {
+export function SiteFooter({ contactEmail }: { contactEmail: string }) {
   return (
     <footer className="relative overflow-hidden border-t border-charcoal-line bg-charcoal text-paper/65">
       <div className="h-[3px] bg-gradient-to-r from-brick via-gold to-brick" />
@@ -54,8 +54,8 @@ export function SiteFooter() {
         <div className="text-sm">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-paper/35">Get in touch</p>
           {/* TODO: client to provide phone number and office address */}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 py-1 font-semibold text-paper/80 transition-colors hover:text-paper">
-            <Mail size={15} className="text-gold" /> {CONTACT_EMAIL}
+          <a href={`mailto:${contactEmail}`} className="flex items-center gap-2 py-1 font-semibold text-paper/80 transition-colors hover:text-paper">
+            <Mail size={15} className="text-gold" /> {contactEmail}
           </a>
           <Link href={BOOKING_PATH} className="flex items-center gap-2 py-1 font-semibold text-paper/80 transition-colors hover:text-paper">
             <CalendarCheck size={15} className="text-gold" /> Book Appointment

@@ -4,23 +4,20 @@ import { PageHero } from "@/components/ui/page-hero";
 import { UniversitiesExplorer } from "@/components/sections/universities-explorer";
 import { Reveal } from "@/components/reveal";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { UNIVERSITIES } from "@/lib/data/universities";
+import { getContent } from "@/lib/server/content-store";
 
 export const metadata: Metadata = {
   title: "Universities in Germany | GermanyChalo",
   description: "Search universities in Germany by program, city, language and intake.",
 };
 
-const CITY_COUNT = new Set(UNIVERSITIES.map((u) => u.city)).size;
-const DEGREE_LEVEL_COUNT = new Set(UNIVERSITIES.flatMap((u) => u.degrees)).size;
-
-const STATS = [
-  { icon: GraduationCap, value: UNIVERSITIES.length, label: "Universities in this list" },
-  { icon: MapPinned, value: CITY_COUNT, label: "Cities across Germany" },
-  { icon: Building2, value: DEGREE_LEVEL_COUNT, label: "Degree levels covered" },
-];
-
-export default function UniversitiesPage() {
+export default async function UniversitiesPage() {
+  const { universities } = await getContent();
+  const STATS = [
+    { icon: GraduationCap, value: universities.length, label: "Universities in this list" },
+    { icon: MapPinned, value: new Set(universities.map((u) => u.city)).size, label: "Cities across Germany" },
+    { icon: Building2, value: new Set(universities.flatMap((u) => u.degrees)).size, label: "Degree levels covered" },
+  ];
   return (
     <>
       <PageHero
@@ -63,7 +60,7 @@ export default function UniversitiesPage() {
 
       <section className="bg-paper pb-24 pt-14">
         <div className="mx-auto max-w-6xl px-6">
-          <UniversitiesExplorer />
+          <UniversitiesExplorer universities={universities} />
           <p className="mt-8 rounded-2xl border border-line bg-paper-raised p-5 text-sm text-ink-muted">
             Languages, intakes and degree levels are indicative and vary by program. We confirm
             the exact requirements and deadlines for every university on your shortlist.

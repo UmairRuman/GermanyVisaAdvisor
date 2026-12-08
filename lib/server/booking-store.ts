@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { kvGet, kvMget, kvRemove, kvSet, redis, storeIsPersistent } from "@/lib/server/kv";
 import { BOOKING_TIMES, DEFAULT_BOOKING_TIME, PENDING_HOLD_MINUTES } from "@/lib/booking";
 
 export type BookingStatus = "pending" | "confirmed" | "cancelled";
@@ -23,68 +23,31 @@ export type Booking = {
   createdAt: string;
 };
 
-// Slot state lives in Upstash Redis (add it from the Vercel Marketplace; it sets these env
-// vars). Without it we fall back to process memory, which is fine for local development but
-// is NOT shared between serverless instances, so production needs Redis.
-const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
-
-export const storeIsPersistent = redis !== null;
-
-const memory = new Map<string, { value: string; expires: number | null }>();
 const memoryIndex: string[] = [];
 
 const HOLD_SECONDS = PENDING_HOLD_MINUTES * 60;
 const KEEP_SECONDS = 180 * 24 * 60 * 60;
 const BLOCKED = "blocked";
 
-async function get(key: string): Promise<string | null> {
-  if (redis) {
-    const value = await redis.get<unknown>(key);
-    if (value === null || value === undefined) return null;
-    return typeof value === "string" ? value : JSON.stringify(value);
-  }
-  const entry = memory.get(key);
-  if (!entry) return null;
-  if (entry.expires && entry.expires < Date.now()) {
-    memory.delete(key);
-    return null;
-  }
-  return entry.value;
-}
+const get = kvGet;
+const set = kvSet;
+const remove = kvRemove;
 
-async function set(key: string, value: string, seconds: number | null, onlyIfAbsent = false): Promise<boolean> {
-  if (redis) {
-    let result: unknown;
-    if (onlyIfAbsent && seconds) result = await redis.set(key, value, { ex: seconds, nx: true });
-    else if (onlyIfAbsent) result = await redis.set(key, value, { nx: true });
-    else if (seconds) result = await redis.set(key, value, { ex: seconds });
-    else result = await redis.set(key, value);
-    return result === "OK";
-  }
-  if (onlyIfAbsent && (await get(key)) !== null) return false;
-  memory.set(key, { value, expires: seconds ? Date.now() + seconds * 1000 : null });
-  return true;
-}
-
-async function remove(key: string) {
-  if (redis) await redis.del(key);
-  else memory.delete(key);
-}
+export { storeIsPersistent };
 
 const slotKey = (date: string, time: string) => `slot:${date}:${time}`;
 const bookingKey = (id: string) => `booking:${id}`;
 const INDEX_KEY = "bookings:index";
 
 /** Who holds each date/time: a booking id, "blocked", or null when free. */
-export async function slotHolders(dates: string[]): Promise<Record<string, Record<string, string | null>>> {
-  const pairs = dates.flatMap((d) => BOOKING_TIMES.map((t) => [d, t] as const));
+export async function slotHolders(
+  dates: string[],
+  times: readonly string[] = BOOKING_TIMES,
+): Promise<Record<string, Record<string, string | null>>> {
+  const pairs = dates.flatMap((d) => times.map((t) => [d, t] as const));
   const keys = pairs.map(([d, t]) => slotKey(d, t));
   // One round trip for all slots instead of one request each.
-  const holders: (string | null)[] = redis
-    ? (await redis.mget<unknown[]>(...keys)).map((v) => (v === null || v === undefined ? null : String(v)))
-    : await Promise.all(keys.map((k) => get(k)));
+  const holders = await kvMget(keys);
   const result: Record<string, Record<string, string | null>> = {};
   pairs.forEach(([d, t], i) => {
     (result[d] ??= {})[t] = holders[i];

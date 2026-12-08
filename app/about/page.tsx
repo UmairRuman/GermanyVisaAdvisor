@@ -22,10 +22,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { LinkButton } from "@/components/ui/button";
 import { SocialCards, SocialIconRow } from "@/components/social-links";
 import { FinalCta } from "@/components/sections/final-cta";
-import { STUDENTS_GUIDED } from "@/lib/site";
-import { UNIVERSITIES } from "@/lib/data/universities";
-
-const CITY_COUNT = new Set(UNIVERSITIES.map((u) => u.city)).size;
+import { getContent } from "@/lib/server/content-store";
 
 export const metadata: Metadata = {
   title: "About GermanyChalo",
@@ -91,7 +88,9 @@ const STEPS = [
   { title: "Arrive prepared", description: "Housing, travel and your first weeks in Germany planned before you fly." },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { advisor, stats, universities } = await getContent();
+  const cityCount = new Set(universities.map((u) => u.city)).size;
   return (
     <>
       <PageHero
@@ -235,22 +234,17 @@ export default function AboutPage() {
               <Grain opacity={0.06} blend="soft-light" />
               <div aria-hidden className="aurora-a pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-gold/20 blur-[100px]" />
               <div className="relative grid items-center gap-8 lg:grid-cols-[auto_1fr_auto]">
-                {/* TODO: client to confirm the advisor's name and short bio. */}
-                <div className="relative h-28 w-28 shrink-0">
+                                <div className="relative h-28 w-28 shrink-0">
                   <div className="h-full w-full overflow-hidden rounded-full ring-4 ring-paper/15">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/advisor.jpg" alt="Mr. Shahid Ali, your advisor" className="h-full w-full object-cover" />
+          <img src={advisor.photo} alt={`${advisor.name}, your advisor`} className="h-full w-full object-cover" />
         </div>
                   <span className="absolute bottom-1 right-1 h-5 w-5 rounded-full border-[3px] border-charcoal bg-[#1fae54]" aria-hidden />
                 </div>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide text-gold">Meet Your Advisor</p>
-                  <h2 className="mt-2 font-display text-3xl font-semibold">Mr. Shahid Ali</h2>
-                  <p className="mt-3 max-w-xl text-paper/65">
-                    Guides students from Pakistan through university selection, applications and the visa
-                    process, and shares free step-by-step guides on YouTube and our WhatsApp channel so every student can
-                    learn before they spend a rupee.
-                  </p>
+                  <h2 className="mt-2 font-display text-3xl font-semibold">{advisor.name}</h2>
+                  <p className="mt-3 max-w-xl text-paper/65">{advisor.bio}</p>
                   <SocialIconRow tone="dark" className="mt-5" />
                 </div>
                 <LinkButton href="/contact" variant="primary" className="w-full lg:w-auto">
@@ -279,10 +273,10 @@ export default function AboutPage() {
         <Grain opacity={0.045} blend="soft-light" />
         <div className="relative mx-auto grid max-w-4xl gap-10 px-6 sm:grid-cols-3">
           {[
-            { icon: Users, value: STUDENTS_GUIDED, suffix: "+", label: "Students guided" },
+            { icon: Users, value: stats.studentsGuided, suffix: "+", label: "Students guided" },
             // Counted from the real university list, so these stay true as the list grows.
-            { icon: GraduationCap, value: UNIVERSITIES.length, suffix: "", label: "Universities covered" },
-            { icon: LayoutList, value: CITY_COUNT, suffix: "", label: "Cities across Germany" },
+            { icon: GraduationCap, value: universities.length, suffix: "", label: "Universities covered" },
+            { icon: LayoutList, value: cityCount, suffix: "", label: "Cities across Germany" },
           ].map((stat, index) => {
             const Icon = stat.icon;
             return (

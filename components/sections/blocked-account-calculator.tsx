@@ -8,7 +8,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Grain } from "@/components/ui/grain";
 import { LiveNumber } from "@/components/ui/live-number";
 import { fieldInputClass } from "@/components/ui/field";
-import { buildMailLink } from "@/lib/contact";
+import { useMailLink } from "@/components/site-provider";
 import { EASE_SETTLE } from "@/lib/motion";
 import {
   BLOCKED_ACCOUNT_MAX_MONTHS,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/data/tools";
 
 export function BlockedAccountCalculator() {
+  const buildMailLink = useMailLink();
   const [months, setMonths] = useState(BLOCKED_ACCOUNT_MAX_MONTHS);
   const [rate, setRate] = useState(String(DEFAULT_PKR_PER_EUR));
   const reduceMotion = useReducedMotion();

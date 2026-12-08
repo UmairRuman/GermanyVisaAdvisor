@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Info, Mail, PiggyBank } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { LiveNumber } from "@/components/ui/live-number";
-import { buildMailLink } from "@/lib/contact";
+import { useMailLink } from "@/components/site-provider";
 import { EASE_SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { BLOCKED_ACCOUNT_MONTHLY_EUR, BUDGET_CATEGORIES, CITY_TIERS, type CityTier } from "@/lib/data/tools";
@@ -15,6 +15,7 @@ function defaultsFor(tier: CityTier) {
 }
 
 export function BudgetPlanner() {
+  const buildMailLink = useMailLink();
   const [tier, setTier] = useState<CityTier>("mid");
   const [values, setValues] = useState(() => defaultsFor("mid"));
   const reduceMotion = useReducedMotion();

@@ -6,7 +6,7 @@ import { Maximize2, X } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 import { VisaStamp } from "@/components/ui/visa-stamp";
 import { EASE_SETTLE } from "@/lib/motion";
-import type { ProofItem } from "@/lib/data/proof";
+import type { ProofItem } from "@/lib/content/schema";
 
 export function VisaWall({ items }: { items: ProofItem[] }) {
   const [active, setActive] = useState<number | null>(null);

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/page-hero";
 import { BookCall } from "@/components/sections/book-call";
+import { getContent } from "@/lib/server/content-store";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Accordion } from "@/components/ui/accordion";
-import { CONSULTATION_FEE_EUR } from "@/lib/booking";
 
 export const metadata: Metadata = {
   title: "Book Appointment | GermanyChalo",
@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 // TODO: owner to write and approve the real policy wording before launch.
-const POLICIES = [
+const policies = (fee: number) => [
   {
     question: "What does the session include?",
-    answer: `A one-to-one session of around 20 minutes (€${CONSULTATION_FEE_EUR}) where the advisor reviews your profile, suggests suitable universities and explains the next steps for admission and the visa.`,
+    answer: `A one-to-one session of around 20 minutes (€${fee}) where the advisor reviews your profile, suggests suitable universities and explains the next steps for admission and the visa.`,
   },
   {
     question: "Rescheduling policy",
@@ -34,7 +34,8 @@ const POLICIES = [
   },
 ];
 
-export default function BookAppointmentPage() {
+export default async function BookAppointmentPage() {
+  const { advisor, settings } = await getContent();
   return (
     <>
       <PageHero
@@ -48,12 +49,12 @@ export default function BookAppointmentPage() {
         }
         description="Choose a day and tell us about your profile. We hold the slot for 15 minutes while you pay by bank transfer, then confirm your session by email."
       />
-      <BookCall />
+      <BookCall advisor={advisor} />
       <section className="bg-paper py-20">
         <div className="mx-auto max-w-3xl px-6">
           <SectionHeading eyebrow="Before You Book" title="Session & Policies" />
           <div className="mt-10">
-            <Accordion items={POLICIES} />
+            <Accordion items={policies(settings.feeEur)} />
           </div>
         </div>
       </section>

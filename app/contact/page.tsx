@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/page-hero";
 import { BookCall } from "@/components/sections/book-call";
+import { getContent } from "@/lib/server/content-store";
 import { ContactSection } from "@/components/sections/contact-section";
 
 export const metadata: Metadata = {
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   description: "Send your profile and start your Germany journey with a clear next step.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const { advisor } = await getContent();
   return (
     <>
       <PageHero
@@ -22,7 +24,7 @@ export default function ContactPage() {
         }
         description="Send your basic profile and start with a clear next step."
       />
-      <BookCall />
+      <BookCall advisor={advisor} />
       <ContactSection />
     </>
   );

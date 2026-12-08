@@ -3,6 +3,8 @@ import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { JsonLd } from "@/components/json-ld";
+import { SiteProvider } from "@/components/site-provider";
+import { getContent } from "@/lib/server/content-store";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -39,7 +41,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { settings } = await getContent();
   return (
     <html
       lang="en"
@@ -57,9 +60,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             areaServed: ["PK", "DE"],
           }}
         />
-        <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        <SiteProvider value={{ contactEmail: settings.contactEmail, feeEur: settings.feeEur, pkrPerEur: settings.pkrPerEur }}>
+          <SiteHeader />
+          <main>{children}</main>
+          <SiteFooter contactEmail={settings.contactEmail} />
+        </SiteProvider>
       </body>
     </html>
   );

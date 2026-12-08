@@ -7,16 +7,18 @@ import { Reveal } from "@/components/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { LinkButton } from "@/components/ui/button";
 import { StoryPlate } from "@/components/ui/story-plate";
-import { REVIEWS, reviewInitials } from "@/lib/data/reviews";
+import { reviewInitials } from "@/lib/data/reviews";
+import type { Review } from "@/lib/content/schema";
 import { EASE_SETTLE } from "@/lib/motion";
 
 const AUTOPLAY_MS = 6000;
 
-export function SuccessTeaser() {
+export function SuccessTeaser({ reviews: REVIEWS }: { reviews: Review[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduceMotion = useReducedMotion();
-  const review = REVIEWS[index];
+  const review = REVIEWS[index % Math.max(REVIEWS.length, 1)];
+  if (!review) return null;
   const initials = reviewInitials(review.name);
 
   function go(delta: number) {

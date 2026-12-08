@@ -5,16 +5,17 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CalendarDays, Languages, MapPin, Search, SearchX, X } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { DEGREE_OPTIONS, UNIVERSITIES, type DegreeOption } from "@/lib/data/universities";
+import { DEGREE_OPTIONS, type DegreeOption } from "@/lib/data/universities";
+import type { University } from "@/lib/content/schema";
 import { EASE_SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
-export function UniversitiesExplorer() {
+export function UniversitiesExplorer({ universities: UNIVERSITIES }: { universities: University[] }) {
   const [query, setQuery] = useState("");
   const [degree, setDegree] = useState<DegreeOption>("All degrees");
   const reduceMotion = useReducedMotion();
 
-  const cities = useMemo(() => Array.from(new Set(UNIVERSITIES.map((u) => u.city))).sort(), []);
+  const cities = useMemo(() => Array.from(new Set(UNIVERSITIES.map((u) => u.city))).sort(), [UNIVERSITIES]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -25,7 +26,7 @@ export function UniversitiesExplorer() {
       const matchesDegree = degree === "All degrees" || university.degrees.includes(degree);
       return matchesQuery && matchesDegree;
     });
-  }, [query, degree]);
+  }, [query, degree, UNIVERSITIES]);
 
   const hasFilters = query.trim().length > 0 || degree !== "All degrees";
 

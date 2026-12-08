@@ -20,10 +20,16 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { BOOKING_TIME_ZONE_LABEL, CONSULTATION_FEE_EUR, describeDate, timeLabel } from "@/lib/booking";
+import { CONTENT_SECTIONS, ContentManager, SETTINGS_SECTIONS } from "@/components/admin/content-manager";
+import { BOOKING_TIME_ZONE_LABEL, describeDate, timeLabel } from "@/lib/booking";
 import type { AdminBooking, AdminDay, AdminSlot } from "@/app/api/admin/bookings/route";
 
-type Data = { bookings: AdminBooking[]; days: AdminDay[] };
+type Data = {
+  bookings: AdminBooking[];
+  days: AdminDay[];
+  setup: { email: boolean; bank: boolean; redis: boolean };
+  feeEur: number;
+};
 type Display = AdminBooking["display"];
 type Filter = Display | "all";
 
@@ -168,11 +174,13 @@ function StatCard({
 
 function BookingCard({
   booking,
+  fee,
   now,
   busyKey,
   onAct,
 }: {
   booking: AdminBooking;
+  fee: number;
   now: number;
   busyKey: string | null;
   onAct: (key: string, body: Record<string, string>, confirmText: string) => void;
@@ -208,7 +216,7 @@ function BookingCard({
               <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                 <CalendarCheck size={14} className="text-gold" /> {info.weekday}, {info.day} {info.month} · {timeLabel(booking.time)}
               </span>
-              <span>€{CONSULTATION_FEE_EUR}</span>
+              <span>€{fee}</span>
               <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 font-mono text-xs font-bold text-ink">{booking.reference}</span>
             </p>
           </div>
@@ -286,7 +294,7 @@ export function AdminPanel() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [tab, setTab] = useState<"bookings" | "slots">("bookings");
+  const [tab, setTab] = useState<"bookings" | "slots" | "content" | "settings">("bookings");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -416,7 +424,7 @@ export function AdminPanel() {
         </div>
 
         <div role="tablist" className="mt-8 inline-flex rounded-full border border-line bg-paper-raised p-1">
-          {(["bookings", "slots"] as const).map((t) => (
+          {(["bookings", "slots", "content", "settings"] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -428,10 +436,33 @@ export function AdminPanel() {
                 tab === t ? "bg-charcoal text-paper" : "text-ink-muted hover:text-ink",
               )}
             >
-              {t === "bookings" ? "Bookings" : "Manage slots"}
+              {{ bookings: "Bookings", slots: "Manage slots", content: "Website content", settings: "Settings" }[t]}
             </button>
           ))}
         </div>
+
+        {data &&
+          (() => {
+            const problems = [
+              !data.setup.redis && "Redis is not connected. Add Upstash Redis in Vercel (Storage / Marketplace) and link it to this project.",
+              !data.setup.email && "Email is not set up. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS.",
+              !data.setup.bank && "Bank details are missing. Add BANK_NAME, BANK_ACCOUNT_TITLE, BANK_ACCOUNT_NUMBER and BANK_IBAN.",
+            ].filter(Boolean) as string[];
+            if (problems.length === 0) return null;
+            return (
+              <div role="alert" className="mt-6 rounded-2xl border border-brick/30 bg-brick/8 p-5">
+                <p className="flex items-center gap-2 font-display text-base font-semibold text-brick">
+                  <AlertCircle size={18} /> Students can&rsquo;t book yet — setup incomplete
+                </p>
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink">
+                  {problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-ink-muted">After changing variables in Vercel, redeploy the project.</p>
+              </div>
+            );
+          })()}
 
         {notice && (
           <p
@@ -445,7 +476,11 @@ export function AdminPanel() {
           </p>
         )}
 
-        {tab === "bookings" ? (
+        {tab === "content" ? (
+          <ContentManager sections={CONTENT_SECTIONS} />
+        ) : tab === "settings" ? (
+          <ContentManager sections={SETTINGS_SECTIONS} />
+        ) : tab === "bookings" ? (
           <section className="mt-6">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
@@ -478,7 +513,7 @@ export function AdminPanel() {
                 </div>
               )}
               {visible.map((b) => (
-                <BookingCard key={b.id} booking={b} now={now} busyKey={busyKey} onAct={(k, body, text) => void act(k, body, text)} />
+                <BookingCard key={b.id} booking={b} fee={data?.feeEur ?? 0} now={now} busyKey={busyKey} onAct={(k, body, text) => void act(k, body, text)} />
               ))}
             </div>
           </section>

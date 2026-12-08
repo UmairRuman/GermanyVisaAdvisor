@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { BOOKING_TIMES, adminDates } from "@/lib/booking";
+import { adminDates } from "@/lib/booking";
+import { ALL_TIMES } from "@/lib/content/schema";
 import { isAdmin } from "@/lib/server/admin-auth";
 import { blockSlot, cancelBooking, confirmBooking, getBooking, unblockSlot } from "@/lib/server/booking-store";
 import { sendStudentCancelled, sendStudentConfirmed } from "@/lib/server/booking-mail";
@@ -7,8 +8,8 @@ import { sendStudentCancelled, sendStudentConfirmed } from "@/lib/server/booking
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("confirm"), id: z.string().min(8).max(64) }),
   z.object({ action: z.literal("cancel"), id: z.string().min(8).max(64) }),
-  z.object({ action: z.literal("block"), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(BOOKING_TIMES) }),
-  z.object({ action: z.literal("unblock"), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(BOOKING_TIMES) }),
+  z.object({ action: z.literal("block"), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(ALL_TIMES as [string, ...string[]]) }),
+  z.object({ action: z.literal("unblock"), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(ALL_TIMES as [string, ...string[]]) }),
 ]);
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });

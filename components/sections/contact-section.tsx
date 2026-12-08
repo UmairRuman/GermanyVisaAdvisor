@@ -10,7 +10,8 @@ import { Reveal } from "@/components/reveal";
 import { Field, fieldInputClass } from "@/components/ui/field";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { BOOKING_PATH, CONTACT_EMAIL, buildMailLink } from "@/lib/contact";
+import { BOOKING_PATH } from "@/lib/contact";
+import { useMailLink, useSite } from "@/components/site-provider";
 import { SocialIconRow } from "@/components/social-links";
 
 const schema = z.object({
@@ -43,22 +44,18 @@ type ContactCard = {
   action?: { label: string; href: string };
 };
 
-// TODO: client to provide the real email (see docs/04-tech-stack.md). Office card removed for now.
-const CONTACT_CARDS: ContactCard[] = [
-  {
-    icon: CalendarCheck,
-    title: "Book Appointment",
-    description: "A paid one-to-one session with an advisor.",
-    action: { label: "Book Appointment", href: BOOKING_PATH },
-  },
-  {
-    icon: Mail,
-    title: "Email",
-    description: CONTACT_EMAIL,
-  },
-];
-
 export function ContactSection() {
+  const buildMailLink = useMailLink();
+  const { contactEmail } = useSite();
+  const CONTACT_CARDS: ContactCard[] = [
+    {
+      icon: CalendarCheck,
+      title: "Book Appointment",
+      description: "A paid one-to-one session with an advisor.",
+      action: { label: "Book Appointment", href: BOOKING_PATH },
+    },
+    { icon: Mail, title: "Email", description: contactEmail },
+  ];
   const [submitted, setSubmitted] = useState(false);
   const {
     register,

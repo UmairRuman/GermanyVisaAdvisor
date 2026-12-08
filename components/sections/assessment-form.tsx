@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, GraduationCap, Plane } from "lucide-react";
 import { Reveal } from "@/components/reveal";
-import { buildMailLink } from "@/lib/contact";
+import { useMailLink } from "@/components/site-provider";
 import { Field, fieldInputClass } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Grain } from "@/components/ui/grain";
@@ -60,6 +60,7 @@ function PassportRow({ label, value, placeholder }: { label: string; value?: str
 }
 
 export function AssessmentForm() {
+  const buildMailLink = useMailLink();
   const [submitted, setSubmitted] = useState(false);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);

@@ -2,13 +2,13 @@ import nodemailer from "nodemailer";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import {
   BOOKING_TIME_ZONE_LABEL,
-  CONSULTATION_FEE_EUR,
   PENDING_HOLD_MINUTES,
   describeDate,
   paymentReference,
   timeLabel,
 } from "@/lib/booking";
-import { DEFAULT_PKR_PER_EUR } from "@/lib/data/tools";
+import type { Payment } from "@/lib/content/schema";
+import { getFreshContent, getPayment } from "@/lib/server/content-store";
 import type { Booking } from "@/lib/server/booking-store";
 
 const escapeHtml = (text: string) =>
@@ -28,20 +28,25 @@ const transporter = smtpConfigured
   : null;
 
 const from = () => `${SITE_NAME} <${process.env.SMTP_USER}>`;
-const advisorAddress = () => process.env.ADVISOR_EMAIL ?? process.env.SMTP_USER ?? "";
 
-// Where the student sends the €25. Set these in the environment (Vercel) — see docs/06.
-const PAYMENT_LINES: [string, string | undefined][] = [
-  ["Bank", process.env.BANK_NAME],
-  ["Account title", process.env.BANK_ACCOUNT_TITLE],
-  ["Account number", process.env.BANK_ACCOUNT_NUMBER],
-  ["IBAN", process.env.BANK_IBAN],
-  ["Branch", process.env.BANK_BRANCH],
-  ["JazzCash / Easypaisa", process.env.WALLET_NUMBER],
-];
+/** Everything an email needs that the admin can change: fee, bank details, advisor address. */
+type Ctx = { fee: number; pkr: string; payment: Payment; advisorTo: string };
 
-/** True when at least one real payment detail is configured. */
-export const paymentDetailsConfigured = PAYMENT_LINES.some(([, value]) => Boolean(value));
+async function loadCtx(): Promise<Ctx> {
+  const [{ settings }, payment] = await Promise.all([getFreshContent(), getPayment()]);
+  return {
+    fee: settings.feeEur,
+    pkr: (settings.feeEur * settings.pkrPerEur).toLocaleString("en-US"),
+    payment,
+    advisorTo: payment.advisorEmail || settings.contactEmail || process.env.SMTP_USER || "",
+  };
+}
+
+/** True when at least one real payment detail is set (admin settings or BANK_* env vars). */
+export async function paymentDetailsConfigured(): Promise<boolean> {
+  const p = await getPayment();
+  return [p.bankName, p.accountTitle, p.accountNumber, p.iban, p.branch, p.wallet].some(Boolean);
+}
 
 async function send(message: { to: string; subject: string; html: string; replyTo?: string }) {
   if (!transporter) {
@@ -70,26 +75,25 @@ function deadlineText(b: Booking) {
   return `${end.toLocaleTimeString("en-US", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit" })} ${BOOKING_TIME_ZONE_LABEL}`;
 }
 
-const pkrAmount = () => (CONSULTATION_FEE_EUR * DEFAULT_PKR_PER_EUR).toLocaleString("en-US");
+const sessionRows = (b: Booking, c: Ctx) =>
+  `${row("When", whenText(b))}${row("Fee", `€${c.fee} (about PKR ${c.pkr})`)}`;
 
-const sessionRows = (b: Booking) =>
-  `${row("When", whenText(b))}${row("Fee", `€${CONSULTATION_FEE_EUR} (about PKR ${pkrAmount()})`)}`;
-
-const detailRows = (b: Booking) =>
-  `<table style="border-collapse:collapse;font-size:14px">${sessionRows(b)}${row("Name", b.name)}${row("Email", b.email)}${row("Phone", b.phone)}${row("City", b.city)}${row("Last qualification", b.qualification)}${row("CGPA / percentage", b.score)}${row("Desired degree", b.degree)}${row("Field of study", b.fieldOfStudy)}${b.languageTest && b.languageTest !== "Not taken yet" ? row("Language test", `${b.languageTest}${b.languageScore ? ` — ${b.languageScore}` : ""}`) : ""}${b.intake ? row("Intake", b.intake) : ""}${b.topic ? row("Message", b.topic) : ""}${row("Payment reference", paymentReference(b.id))}</table>`;
+const detailRows = (b: Booking, c: Ctx) =>
+  `<table style="border-collapse:collapse;font-size:14px">${sessionRows(b, c)}${row("Name", b.name)}${row("Email", b.email)}${row("Phone", b.phone)}${row("City", b.city)}${row("Last qualification", b.qualification)}${row("CGPA / percentage", b.score)}${row("Desired degree", b.degree)}${row("Field of study", b.fieldOfStudy)}${b.languageTest && b.languageTest !== "Not taken yet" ? row("Language test", `${b.languageTest}${b.languageScore ? ` — ${b.languageScore}` : ""}`) : ""}${b.intake ? row("Intake", b.intake) : ""}${b.topic ? row("Message", b.topic) : ""}${row("Payment reference", paymentReference(b.id))}</table>`;
 
 const button = (href: string, label: string, color: string) =>
   `<a href="${href}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 22px;border-radius:999px;background:${color};color:#fff;font-weight:bold;font-size:14px;text-decoration:none">${label}</a>`;
 
 /** To the advisor: someone reserved a slot, confirm it once the money arrives. */
 export async function sendAdvisorRequest(b: Booking) {
+  const c = await loadCtx();
   await send({
-    to: advisorAddress(),
+    to: c.advisorTo,
     replyTo: b.email,
     subject: `New slot reserved — ${describeDate(b.date).full}, ${timeLabel(b.time)}`,
     html: layout(
       "A student reserved a slot",
-      `${detailRows(b)}
+      `${detailRows(b, c)}
        <p style="margin:20px 0 12px;font-size:14px;line-height:1.6">The slot is held for ${PENDING_HOLD_MINUTES} minutes (until ${deadlineText(b)}) while the student pays the fee. Once the payment has reached your account, open the admin page and press <strong>Confirm</strong> — the student is then emailed the confirmation.</p>
        ${button(`${SITE_URL}/admin`, "Open admin page", "#1a1613")}
        <p style="font-size:12px;color:#7a7168">Replying to this email writes to the student.</p>`,
@@ -99,7 +103,17 @@ export async function sendAdvisorRequest(b: Booking) {
 
 /** To the student: how to pay, and that the slot is theirs only for 15 minutes. */
 export async function sendStudentPaymentInstructions(b: Booking) {
-  const configured = PAYMENT_LINES.filter(([, value]) => Boolean(value));
+  const c = await loadCtx();
+  const p = c.payment;
+  const lines: [string, string | undefined][] = [
+    ["Bank", p.bankName],
+    ["Account title", p.accountTitle],
+    ["Account number", p.accountNumber],
+    ["IBAN", p.iban],
+    ["Branch", p.branch],
+    ["JazzCash / Easypaisa", p.wallet],
+  ];
+  const configured = lines.filter(([, value]) => Boolean(value));
   const bank = configured.length
     ? `<table style="border-collapse:collapse;font-size:14px;background:#faf7f1;border-radius:12px;padding:8px">${configured
         .map(([label, value]) => row(label, value as string))
@@ -111,11 +125,11 @@ export async function sendStudentPaymentInstructions(b: Booking) {
     subject: `Pay within ${PENDING_HOLD_MINUTES} minutes to keep your slot — ${describeDate(b.date).full}, ${timeLabel(b.time)}`,
     html: layout(
       `Thanks ${escapeHtml(b.name)} — your slot is reserved`,
-      `<table style="border-collapse:collapse;font-size:14px">${sessionRows(b)}</table>
+      `<table style="border-collapse:collapse;font-size:14px">${sessionRows(b, c)}</table>
        <p style="margin:18px 0;padding:14px 16px;border-radius:12px;background:#fdecea;color:#7f1d17;font-size:14px;line-height:1.6"><strong>Important:</strong> we are holding this slot for you only for ${PENDING_HOLD_MINUTES} minutes — until <strong>${deadlineText(b)}</strong>. If the payment is not made within ${PENDING_HOLD_MINUTES} minutes, the slot is released and someone else can book it.</p>
        <h3 style="margin:20px 0 8px;font-size:16px">How to pay — step by step</h3>
        <ol style="padding-left:20px;font-size:14px;line-height:1.7">
-         <li>Send <strong>€${CONSULTATION_FEE_EUR}</strong> (about <strong>PKR ${pkrAmount()}</strong>) to the account below.</li>
+         <li>Send <strong>€${c.fee}</strong> (about <strong>PKR ${c.pkr}</strong>) to the account below.</li>
          <li>Write this payment reference in the transfer note: <strong>${ref}</strong>.</li>
          <li>Take a screenshot or photo of the payment receipt.</li>
          <li>Reply to this email with the receipt attached.</li>
@@ -129,13 +143,14 @@ export async function sendStudentPaymentInstructions(b: Booking) {
 
 /** To the student: payment checked, session confirmed. */
 export async function sendStudentConfirmed(b: Booking) {
+  const c = await loadCtx();
   await send({
     to: b.email,
     subject: "Your counselling session is confirmed",
     html: layout(
       "Your session is confirmed ✓",
       `<p style="font-size:14px;line-height:1.6">We received your payment — thank you. Your one-to-one session is booked:</p>
-       ${detailRows(b)}
+       ${detailRows(b, c)}
        <p style="font-size:14px;line-height:1.6">We will email you the meeting link before the session. Please keep that time free and have your documents (transcripts, language certificate) ready.</p>`,
     ),
   });

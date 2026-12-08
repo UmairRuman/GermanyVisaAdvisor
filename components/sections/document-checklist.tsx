@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Check, ClipboardCheck, Mail, RotateCcw } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
-import { buildMailLink } from "@/lib/contact";
+import { useMailLink } from "@/components/site-provider";
 import { EASE_SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { CHECKLIST, CHECKLIST_TOTAL } from "@/lib/data/checklist";
@@ -51,6 +51,7 @@ const RADIUS = 46;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function DocumentChecklist() {
+  const buildMailLink = useMailLink();
   const raw = useSyncExternalStore(subscribe, getSnapshot, () => "");
   const reduceMotion = useReducedMotion();
   const done = new Set(raw ? raw.split(",") : []);

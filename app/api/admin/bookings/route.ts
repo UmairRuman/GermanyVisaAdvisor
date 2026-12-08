@@ -1,6 +1,8 @@
-import { BOOKING_TIMES, PENDING_HOLD_MINUTES, adminDates, paymentReference } from "@/lib/booking";
+import { PENDING_HOLD_MINUTES, adminDates, paymentReference } from "@/lib/booking";
+import { getFreshContent } from "@/lib/server/content-store";
 import { isAdmin } from "@/lib/server/admin-auth";
-import { BLOCKED_MARKER, listBookings, slotHolders, type Booking } from "@/lib/server/booking-store";
+import { mailIsConfigured, paymentDetailsConfigured } from "@/lib/server/booking-mail";
+import { BLOCKED_MARKER, listBookings, slotHolders, storeIsPersistent, type Booking } from "@/lib/server/booking-store";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,8 @@ export type AdminDay = { date: string; slots: AdminSlot[] };
 export async function GET(request: Request) {
   if (!isAdmin(request)) return Response.json({ error: "Not signed in" }, { status: 401 });
 
-  const [bookings, holders] = await Promise.all([listBookings(), slotHolders(adminDates())]);
+  const { settings } = await getFreshContent();
+  const [bookings, holders] = await Promise.all([listBookings(), slotHolders(adminDates(), settings.times)]);
   const now = Date.now();
 
   const decorated: AdminBooking[] = bookings.map((b) => {
@@ -36,7 +39,7 @@ export async function GET(request: Request) {
 
   const days: AdminDay[] = Object.entries(holders).map(([date, byTime]) => ({
     date,
-    slots: BOOKING_TIMES.map((time): AdminSlot => {
+    slots: settings.times.map((time): AdminSlot => {
       const holder = byTime[time];
       if (!holder) return { time, state: "free" };
       if (holder === BLOCKED_MARKER) return { time, state: "blocked" };
@@ -45,5 +48,7 @@ export async function GET(request: Request) {
     }),
   }));
 
-  return Response.json({ bookings: decorated, days });
+  // Booleans only — never the values. Lets the admin see why students can't book.
+  const setup = { email: mailIsConfigured, bank: await paymentDetailsConfigured(), redis: storeIsPersistent };
+  return Response.json({ bookings: decorated, days, setup, feeEur: settings.feeEur });
 }

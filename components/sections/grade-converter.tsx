@@ -6,7 +6,7 @@ import { ArrowRight, Calculator, Mail } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { LiveNumber } from "@/components/ui/live-number";
 import { fieldInputClass } from "@/components/ui/field";
-import { buildMailLink } from "@/lib/contact";
+import { useMailLink } from "@/components/site-provider";
 import { EASE_SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { SCALES, describeGermanGrade, toGermanGrade, type GradeScale } from "@/lib/data/tools";
@@ -19,6 +19,7 @@ const TONE_CLASS = {
 } as const;
 
 export function GradeConverter() {
+  const buildMailLink = useMailLink();
   const [scale, setScale] = useState<GradeScale>("cgpa4");
   const [score, setScore] = useState("3.2");
   const [min, setMin] = useState(String(SCALES.cgpa4.defaultMin));

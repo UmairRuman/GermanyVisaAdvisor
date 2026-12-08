@@ -2,26 +2,30 @@ import { BadgeCheck, CalendarClock, GraduationCap, MessageSquareQuote, Users, ty
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Grain } from "@/components/ui/grain";
 import { Reveal } from "@/components/reveal";
-import { STUDENTS_GUIDED, VISAS_APPROVED, YEARS_EXPERIENCE } from "@/lib/site";
-import { UNIVERSITIES } from "@/lib/data/universities";
-import { REVIEWS } from "@/lib/data/reviews";
+import type { Stats } from "@/lib/content/schema";
 
-// Real figures only. Items whose value is null are hidden until the owner supplies the number.
-const STATS: { icon: LucideIcon; value: number | null; suffix: string; label: string }[] = [
-  { icon: Users, value: STUDENTS_GUIDED, suffix: "+", label: "Students guided" },
-  { icon: BadgeCheck, value: VISAS_APPROVED, suffix: "+", label: "Visas approved" },
-  { icon: GraduationCap, value: UNIVERSITIES.length, suffix: "", label: "Universities covered" },
-  { icon: CalendarClock, value: YEARS_EXPERIENCE, suffix: "+", label: "Years of experience" },
-  { icon: MessageSquareQuote, value: REVIEWS.length, suffix: "", label: "Student reviews" },
-];
-
-export function StatsBand() {
-  const stats = STATS.filter((s) => s.value !== null);
+// Real figures only. Items whose value is empty are hidden until the owner enters the number.
+export function StatsBand({
+  stats,
+  universities,
+  reviews,
+}: {
+  stats: Stats;
+  universities: number;
+  reviews: number;
+}) {
+  const items: { icon: LucideIcon; value: number | null; suffix: string; label: string }[] = [
+    { icon: Users, value: stats.studentsGuided, suffix: "+", label: "Students guided" },
+    { icon: BadgeCheck, value: stats.visasApproved, suffix: "+", label: "Visas approved" },
+    { icon: GraduationCap, value: universities, suffix: "", label: "Universities covered" },
+    { icon: CalendarClock, value: stats.yearsExperience, suffix: "+", label: "Years of experience" },
+    { icon: MessageSquareQuote, value: reviews, suffix: "", label: "Student reviews" },
+  ].filter((s) => s.value !== null && s.value > 0);
   return (
     <section className="relative overflow-hidden bg-charcoal py-12 text-paper">
       <Grain opacity={0.05} blend="soft-light" />
       <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-8 px-6 text-center sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr">
-        {stats.map((stat, index) => {
+        {items.map((stat, index) => {
           const Icon = stat.icon;
           return (
             <Reveal key={stat.label} delay={index * 0.06}>

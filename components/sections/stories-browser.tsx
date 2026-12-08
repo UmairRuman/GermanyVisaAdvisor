@@ -5,8 +5,8 @@ import { ArrowRight, BadgeCheck } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 import { LinkButton } from "@/components/ui/button";
 import { VisaWall } from "@/components/sections/visa-wall";
-import { REVIEWS, reviewInitials } from "@/lib/data/reviews";
-import { PROOF } from "@/lib/data/proof";
+import { reviewInitials } from "@/lib/data/reviews";
+import type { ProofItem, Review } from "@/lib/content/schema";
 import { BOOKING_PATH } from "@/lib/contact";
 import { cn } from "@/lib/cn";
 
@@ -14,13 +14,13 @@ import { cn } from "@/lib/cn";
 // `tags` to reviews/proof in the data files and the matching chips show up automatically.
 const OPTIONAL_TAGS = ["Bachelor", "Master", "Admission Letter"];
 
-export function StoriesBrowser() {
+export function StoriesBrowser({ reviews: REVIEWS, proof: PROOF }: { reviews: Review[]; proof: ProofItem[] }) {
   const [filter, setFilter] = useState("All");
 
   const chips = useMemo(() => {
     const used = new Set<string>([...REVIEWS.flatMap((r) => r.tags ?? []), ...PROOF.flatMap((p) => p.tags ?? [])]);
     return ["All", "Reviews", "Visa Approved", ...OPTIONAL_TAGS.filter((t) => used.has(t))];
-  }, []);
+  }, [REVIEWS, PROOF]);
 
   const reviews = REVIEWS.filter((r) => filter === "All" || filter === "Reviews" || r.tags?.includes(filter));
   const proof = PROOF.filter((p) => filter === "All" || filter === "Visa Approved" || p.tags?.includes(filter));

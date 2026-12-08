@@ -1,65 +1,51 @@
-import {
-  ClipboardCheck,
-  FileText,
-  GraduationCap,
-  HeartPulse,
-  Handshake,
-  Home,
-  PlaneTakeoff,
-  ShieldCheck,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import type { IconName } from "@/lib/content/icons";
 
-export type Service = {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-};
+// Default services. The admin page can edit, add, remove and reorder these.
+type RawService = { icon: IconName; title: string; description: string };
 
-export const SERVICES: Service[] = [
+export const SERVICES: RawService[] = [
   {
-    icon: GraduationCap,
+    icon: "GraduationCap",
     title: "University Shortlisting",
     description: "Find universities and programs that fit your profile.",
   },
   {
-    icon: FileText,
+    icon: "FileText",
     title: "Application Guidance",
     description: "Understand documents, deadlines and application steps.",
   },
   {
-    icon: ClipboardCheck,
+    icon: "ClipboardCheck",
     title: "Document Review",
     description: "Organize your documents before submission.",
   },
   {
-    icon: ShieldCheck,
+    icon: "ShieldCheck",
     title: "Visa Guidance",
     description: "Understand required documents and the visa process.",
   },
   {
-    icon: Wallet,
+    icon: "Wallet",
     title: "Blocked Account Guidance",
     description: "Understand financial proof and blocked-account steps.",
   },
   {
-    icon: HeartPulse,
+    icon: "HeartPulse",
     title: "Health Insurance Guidance",
     description: "Know what type of insurance may be needed.",
   },
   {
-    icon: Home,
+    icon: "Home",
     title: "Accommodation Guidance",
     description: "Learn where and how to search for student housing.",
   },
   {
-    icon: PlaneTakeoff,
+    icon: "PlaneTakeoff",
     title: "Pre-Departure Support",
     description: "Prepare important tasks before travelling.",
   },
   {
-    icon: Handshake,
+    icon: "Handshake",
     title: "Arrival Guidance",
     description: "Understand common first steps after reaching Germany.",
   },

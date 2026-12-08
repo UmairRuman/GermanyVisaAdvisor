@@ -8,15 +8,13 @@ import { Grain } from "@/components/ui/grain";
 import { SuccessBurst } from "@/components/ui/success-burst";
 import { Button } from "@/components/ui/button";
 import { fieldInputClass } from "@/components/ui/field";
-import { CONTACT_EMAIL, buildMailLink } from "@/lib/contact";
+import { useMailLink, useSite } from "@/components/site-provider";
 import { EASE_SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
-import { DEFAULT_PKR_PER_EUR } from "@/lib/data/tools";
 import {
   BOOKING_LEAD_DAYS,
   timeLabel,
   BOOKING_TIME_ZONE_LABEL,
-  CONSULTATION_FEE_EUR,
   describeDate,
 } from "@/lib/booking";
 
@@ -66,13 +64,13 @@ const INITIAL_FORM: FormState = {
 
 const inputClass = cn(fieldInputClass, "border-paper/15 bg-paper/10 text-paper placeholder:text-paper/35");
 
-function AdvisorBadge() {
+function AdvisorBadge({ name, photo }: { name: string; photo: string }) {
   return (
     <div className="flex items-center gap-3">
       <div className="relative h-14 w-14 shrink-0">
         <div className="h-full w-full overflow-hidden rounded-full ring-2 ring-paper/20">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/advisor.jpg" alt="Mr. Shahid Ali, your advisor" className="h-full w-full object-cover" />
+          <img src={photo} alt={`${name}, your advisor`} className="h-full w-full object-cover" />
         </div>
         <span className="absolute bottom-0 right-0 flex h-4 w-4" aria-hidden>
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1fae54]/60" />
@@ -80,7 +78,7 @@ function AdvisorBadge() {
         </span>
       </div>
       <div>
-        <p className="text-sm font-bold text-paper">Mr. Shahid Ali</p>
+        <p className="text-sm font-bold text-paper">{name}</p>
         <p className="flex items-center gap-1.5 text-xs font-semibold text-[#5fd68a]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#1fae54]" /> Available for bookings
         </p>
@@ -89,7 +87,9 @@ function AdvisorBadge() {
   );
 }
 
-export function BookCall() {
+export function BookCall({ advisor }: { advisor: { name: string; photo: string } }) {
+  const { contactEmail: CONTACT_EMAIL, feeEur: CONSULTATION_FEE_EUR, pkrPerEur } = useSite();
+  const buildMailLink = useMailLink();
   const reduceMotion = useReducedMotion();
   const [days, setDays] = useState<Day[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -140,7 +140,7 @@ export function BookCall() {
     form.score.trim().length >= 1 &&
     form.fieldOfStudy.trim().length >= 2 &&
     form.consent;
-  const pkr = (CONSULTATION_FEE_EUR * DEFAULT_PKR_PER_EUR).toLocaleString("en-US");
+  const pkr = (CONSULTATION_FEE_EUR * pkrPerEur).toLocaleString("en-US");
 
   const update =
     (key: keyof FormState) =>
@@ -186,7 +186,7 @@ export function BookCall() {
 
             <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]">
               <div className="min-w-0">
-                <AdvisorBadge />
+                <AdvisorBadge name={advisor.name} photo={advisor.photo} />
                 <p className="mt-6 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gold">
                   <CalendarCheck size={14} /> Paid Counselling
                 </p>

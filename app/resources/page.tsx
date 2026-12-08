@@ -18,7 +18,7 @@ import { Accordion } from "@/components/ui/accordion";
 import { Grain } from "@/components/ui/grain";
 import { LinkButton } from "@/components/ui/button";
 import { BOOKING_PATH } from "@/lib/contact";
-import { FAQS } from "@/lib/data/faqs";
+import { getContent } from "@/lib/server/content-store";
 import { JsonLd } from "@/components/json-ld";
 
 const GUIDES: { icon: LucideIcon; title: string; description: string }[] = [
@@ -62,7 +62,8 @@ export const metadata: Metadata = {
     "Guides, checklists and answers to the questions students ask most about studying in Germany.",
 };
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const { faqs: FAQS } = await getContent();
   const FeaturedIcon = FEATURED_GUIDE.icon;
 
   return (

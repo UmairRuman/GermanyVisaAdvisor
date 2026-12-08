@@ -13,13 +13,11 @@ import {
 import { ArrowRight, BadgeCheck, FileCheck2, GraduationCap, ShieldCheck, Sparkles } from "lucide-react";
 import { EASE_SETTLE } from "@/lib/motion";
 import { BOOKING_PATH } from "@/lib/contact";
-import { SERVICES } from "@/lib/data/services";
 import { LinkButton } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { Marquee } from "@/components/ui/marquee";
 import { SplitText } from "@/components/ui/split-text";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { STUDENTS_GUIDED } from "@/lib/site";
 import { Grain } from "@/components/ui/grain";
 
 const ROUTE_PATH = "M64,196 C132,58 268,182 372,62";
@@ -158,9 +156,7 @@ function FloatingChip({
   );
 }
 
-const MARQUEE_ITEMS = SERVICES.map((service) => service.title);
-
-export function Hero() {
+export function Hero({ studentsGuided, services }: { studentsGuided: number; services: string[] }) {
   const reduceMotion = useReducedMotion();
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -320,13 +316,13 @@ export function Hero() {
               <div className="relative mt-4 grid grid-cols-2 gap-3 border-t border-paper/10 pt-5">
                 <div className="rounded-2xl border border-paper/10 bg-paper/[0.04] px-4 py-3">
                   <p className="font-display text-3xl font-semibold">
-                    <AnimatedNumber value={STUDENTS_GUIDED} suffix="+" />
+                    <AnimatedNumber value={studentsGuided} suffix="+" />
                   </p>
                   <p className="text-xs font-semibold text-paper/55">Students guided</p>
                 </div>
                 <div className="rounded-2xl border border-paper/10 bg-paper/[0.04] px-4 py-3">
                   <p className="font-display text-3xl font-semibold">
-                    <AnimatedNumber value={9} />
+                    <AnimatedNumber value={services.length} />
                   </p>
                   <p className="text-xs font-semibold text-paper/55">Guided service areas</p>
                 </div>
@@ -339,7 +335,7 @@ export function Hero() {
       {/* Scrolling ribbon of everything we help with */}
       <div className="relative border-y border-line bg-paper-raised py-5">
         <Marquee duration={45}>
-          {MARQUEE_ITEMS.map((item) => (
+          {services.map((item) => (
             <span key={item} className="flex items-center font-display text-xl font-medium italic text-ink/70">
               <span className="px-8">{item}</span>
               <span aria-hidden className="text-gold">

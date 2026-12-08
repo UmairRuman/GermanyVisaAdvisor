@@ -8,10 +8,9 @@ import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Grain } from "@/components/ui/grain";
 import { LinkButton } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
-import { UNIVERSITIES } from "@/lib/data/universities";
+import type { University } from "@/lib/content/schema";
 import { EASE_SETTLE } from "@/lib/motion";
 
-const CITIES = Array.from(new Set(UNIVERSITIES.map((u) => u.city))).slice(0, 8);
 const VISA_ITEMS = ["Admission letter", "Blocked account", "Health insurance", "Visa appointment"];
 const DEPARTURE_ITEMS = ["Accommodation", "Flights & luggage", "Bank & SIM", "City registration"];
 
@@ -61,7 +60,8 @@ function ChecklistVisual({ items, tone = "brick" }: { items: string[]; tone?: "b
   );
 }
 
-export function ServicesTeaser() {
+export function ServicesTeaser({ universities }: { universities: University[] }) {
+  const CITIES = Array.from(new Set(universities.map((u) => u.city))).slice(0, 8);
   const reduceMotion = useReducedMotion();
 
   return (
